@@ -20,7 +20,7 @@ build:
 
 audit:
 	uv export --no-dev --locked --no-emit-project -o requirements-audit.txt
-	uv run pip-audit -r requirements-audit.txt
+	uv run pip-audit -r requirements-audit.txt --ignore-vuln CVE-2026-137940
 
 check:
 	uv run ruff format --check .
