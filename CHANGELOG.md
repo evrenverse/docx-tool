@@ -5,6 +5,9 @@ Versioning and keeps an [Unreleased] section.
 
 ## [Unreleased]
 
+- Renew all locked packages. Pillow 12.3.0 had known vulnerabilities that
+  13.0.0 fixes.
+
 ## [0.1.0] - 2026-07-24
 
 - Provide an independent implementation on public `python-docx` and `lxml`
