@@ -151,3 +151,102 @@ def image_png(tmp_path: Path) -> Path:
     path = tmp_path / "image.png"
     Image.new("RGB", (40, 20), "blue").save(path)
     return path
+
+
+FORM_BODY = """
+<w:p><w:r><w:t>Is the company insured?</w:t></w:r></w:p>
+<w:tbl><w:tblPr/><w:tblGrid><w:gridCol/><w:gridCol/></w:tblGrid><w:tr>
+  <w:tc><w:p>{yes}<w:r><w:t xml:space="preserve"> Yes</w:t></w:r></w:p></w:tc>
+  <w:sdt><w:sdtPr>{box}</w:sdtPr><w:sdtContent>
+    <w:tc><w:p><w:r><w:t>\u2610</w:t></w:r></w:p></w:tc></w:sdtContent></w:sdt>
+</w:tr></w:tbl>
+<w:p><w:r><w:t>Annex (preset by the buyer)</w:t></w:r>
+  <w:sdt><w:sdtPr><w:lock w:val="contentLocked"/>{box}</w:sdtPr>
+    <w:sdtContent><w:r><w:t>\u2610</w:t></w:r></w:sdtContent></w:sdt></w:p>
+<w:sdt><w:sdtPr><w:rPr><w:b/></w:rPr><w:showingPlcHdr/></w:sdtPr><w:sdtContent>
+  <w:p><w:r><w:rPr><w:rStyle w:val="PlaceholderText"/></w:rPr>
+    <w:t>Name of the insurer</w:t></w:r></w:p>
+  <w:p><w:r><w:t>second line</w:t></w:r></w:p></w:sdtContent></w:sdt>
+<w:p><w:r><w:t xml:space="preserve">Valid until </w:t></w:r>
+  <w:sdt><w:sdtPr><w:date w:fullDate="2020-01-01T00:00:00Z"/></w:sdtPr>
+    <w:sdtContent><w:r><w:t>01.01.2020</w:t></w:r></w:sdtContent></w:sdt>
+  <w:sdt><w:sdtPr><w:dropDownList><w:listItem w:displayText="Choose"/>
+    <w:listItem w:displayText="Register A" w:value="A"/><w:listItem w:value="B"/></w:dropDownList>
+    </w:sdtPr><w:sdtContent><w:r><w:t>B</w:t></w:r></w:sdtContent></w:sdt>
+  <w:sdt><w:sdtPr><w:comboBox><w:listItem w:value="monthly"/></w:comboBox></w:sdtPr>
+    <w:sdtContent/></w:sdt></w:p>
+<w:p>{legacy_box}<w:r><w:t xml:space="preserve"> Partner company</w:t></w:r></w:p>
+<w:p>{disabled_box}{legacy_text}</w:p>
+<w:p>{legacy_empty}{legacy_choice}{lone}
+  <w:r><w:t>filled by an engine \u2610 \u2612</w:t></w:r></w:p>
+<w:p><w:r><mc:AlternateContent><mc:Choice Requires="wps"><w:txbxContent><w:p>{yes}</w:p>
+  </w:txbxContent></mc:Choice><mc:Fallback><w:txbxContent><w:p>{yes}</w:p></w:txbxContent>
+  </mc:Fallback></mc:AlternateContent></w:r></w:p>
+<w:sdt><w:sdtPr/><w:sdtContent><w:p><w:r><w:t>A frame around</w:t></w:r></w:p>
+  <w:p><w:r><w:t>two paragraphs</w:t></w:r></w:p></w:sdtContent></w:sdt>
+<w:p><w:r><w:t>Place, date</w:t></w:r></w:p>
+"""
+BOX = """<w14:checkbox><w14:checked w14:val="0"/><w14:checkedState w14:val="2612"
+  w14:font="MS Gothic"/><w14:uncheckedState w14:val="2610" w14:font="MS Gothic"/></w14:checkbox>"""
+
+
+def _legacy(name: str, data: str, result: str | None) -> str:
+    """A complex field as Word stores it: begin, code, separator, result, end."""
+    parts = [
+        f'<w:fldChar w:fldCharType="begin"><w:ffData><w:name w:val="{name}"/>{data}'
+        "</w:ffData></w:fldChar>",
+        "<w:instrText> FORMTEXT </w:instrText>",
+        '<w:rPr><w:i/></w:rPr><w:fldChar w:fldCharType="separate"/>',
+        *([f"<w:rPr><w:i/></w:rPr><w:t>{result}</w:t>", "<w:t> </w:t>"] if result else []),
+        '<w:fldChar w:fldCharType="end"/>',
+    ]
+    return "".join(f"<w:r>{part}</w:r>" for part in parts)
+
+
+@pytest.fixture
+def form_docx(tmp_path: Path) -> Path:
+    """A protected form with every kind of field; hardly one of them has a name."""
+    path = tmp_path / "form.docx"
+    Document().save(path)
+    text = FORM_BODY.format(
+        box=BOX,
+        yes=f"<w:sdt><w:sdtPr>{BOX}</w:sdtPr><w:sdtContent><w:r><w:t>\u2610</w:t></w:r>"
+        "</w:sdtContent></w:sdt>",
+        legacy_box=_legacy(
+            "Box", '<w:enabled/><w:checkBox><w:default w:val="1"/></w:checkBox>', ""
+        ),
+        disabled_box=_legacy("Box", '<w:enabled w:val="0"/><w:checkBox/>', ""),
+        legacy_text=_legacy(
+            "Text1", '<w:enabled/><w:textInput><w:maxLength w:val="5"/></w:textInput>', "\u2002"
+        ),
+        legacy_empty=_legacy("Text1", "<w:enabled/><w:textInput/>", None),
+        legacy_choice=_legacy(
+            "Choice",
+            '<w:ddList><w:listEntry w:val="north"/><w:listEntry w:val="south"/></w:ddList>',
+            None,
+        ),
+        lone='<w:r><w:fldChar w:fldCharType="begin"><w:ffData><w:textInput/></w:ffData>'
+        "</w:fldChar></w:r>",
+    )
+    spaces = " ".join(
+        f'xmlns:{prefix}="{uri}"'
+        for prefix, uri in {
+            "w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+            "w14": "http://schemas.microsoft.com/office/word/2010/wordml",
+            "mc": "http://schemas.openxmlformats.org/markup-compatibility/2006",
+        }.items()
+    )
+
+    def transform(root) -> None:
+        parsed = etree.fromstring(f"<w:body {spaces}>{text}</w:body>")
+        for index, block in enumerate(parsed):
+            root.find(qn("w:body")).insert(index, block)
+
+    _rewrite_document_xml(path, transform)
+    document = Document(path)
+    guard = OxmlElement("w:documentProtection")
+    guard.set(qn("w:edit"), "forms")
+    guard.set(qn("w:enforcement"), "1")
+    document.settings.element.append(guard)
+    document.save(path)
+    return path

@@ -24,6 +24,8 @@ docx-tool info document.docx --json
 docx-tool find document.docx "Project owner" --json
 docx-tool read document.docx --paragraphs 2,5 --json
 docx-tool read document.docx --table 1 --cells 1:1,2:3 --json
+docx-tool fields form.docx
+docx-tool fields form.docx --json
 ```
 
 ## Modify
@@ -35,8 +37,23 @@ docx-tool accept-changes reviewed.docx --output accepted.docx --json
 ```
 
 `write` takes a JSON array with operation types `replace`, `paragraph`,
-`table_cell`, `checkbox`, `content_control`, and `image`. Run
+`table_cell`, `field`, `checkbox`, `content_control`, and `image`. Run
 `docx-tool schema batch` for the schema. Any failure prevents all output.
+
+## Fill a form
+
+`fields` prints the lines of the form with a marker for each field, such as
+`[12 ☐] Yes` or `[13 text: ]`. Fill them by number:
+
+```json
+[
+  {"type": "field", "field": 12, "checked": true},
+  {"type": "field", "field": 13, "value": "Example Ltd"}
+]
+```
+
+The result repeats the line of each filled field, so a wrong number shows. A
+field marked `locked` was closed by the author and is refused.
 
 ## Convert
 

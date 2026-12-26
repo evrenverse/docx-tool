@@ -41,6 +41,26 @@
       },
       {
         "type": "object",
+        "required": ["type", "field", "checked"],
+        "properties": {
+          "type": {"const": "field"},
+          "field": {"type": "integer", "minimum": 1},
+          "checked": {"type": "boolean"}
+        },
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "required": ["type", "field", "value"],
+        "properties": {
+          "type": {"const": "field"},
+          "field": {"type": "integer", "minimum": 1},
+          "value": {"type": "string"}
+        },
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
         "required": ["type", "id", "checked"],
         "properties": {
           "type": {"const": "checkbox"},

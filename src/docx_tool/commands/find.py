@@ -12,6 +12,7 @@ from docx_tool.commands.document import (
     extract_content_controls,
     iter_table_cells,
 )
+from docx_tool.commands.forms import form_fields
 
 
 def find(
@@ -27,6 +28,7 @@ def find(
     def matches(value: str) -> bool:
         return value == text if exact else text.casefold() in value.casefold()
 
+    fields = form_fields(document)
     found = []
     for index, paragraph in enumerate(document.paragraphs, 1):
         if matches(paragraph.text):
@@ -42,15 +44,15 @@ def find(
                     "text": cell.text,
                 }
             )
-    for kind, entries, value_key in (
-        ("checkbox", extract_checkboxes(document), "text"),
-        ("content_control", extract_content_controls(document), "value"),
-        ("comment", comments_data(document), "text"),
+    for kind, entries in (
+        ("checkbox", extract_checkboxes(fields)),
+        ("content_control", extract_content_controls(fields)),
+        ("comment", comments_data(document)),
     ):
         found.extend(
             {"kind": kind, **entry}
             for entry in entries
-            if matches(str(entry.get("id", ""))) or matches(str(entry.get(value_key, "")))
+            if any(matches(str(entry.get(key, ""))) for key in ("id", "text", "value"))
         )
 
     total = len(found)

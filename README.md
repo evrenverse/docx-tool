@@ -93,6 +93,9 @@ docx-tool find report.docx "Project owner" --json
 docx-tool read report.docx --paragraphs 2,5 --json
 docx-tool read report.docx --table 1 --cells 1:1,2:3 --json
 
+# Read a form the way a person does: every field with its number, in its line
+docx-tool fields form.docx
+
 # Apply a transactional batch and verify it
 docx-tool write report.docx changes.json --output updated.docx --json
 docx-tool read updated.docx --paragraphs 2 --table 1 --cells 2:3 --json
@@ -118,6 +121,7 @@ Commands:
 | `info` | Summarize paragraphs, tables, images, fields, comments, and revisions |
 | `find` | Locate body, table, field, and comment text |
 | `read` | Read selected paragraphs, tables, cells, fields, comments, and revisions |
+| `fields` | List form fields with the line each stands in |
 | `write` | Apply a validated JSON edit transaction |
 | `batch` | Alias for `write` |
 | `comment` | Comment an entire body paragraph |
@@ -130,7 +134,7 @@ Commands:
 | `version` | Print tool and contract versions |
 
 Run `docx-tool <command> --help` for complete syntax. Paragraph, table, row,
-and column addresses are all one-based.
+column, and field addresses are all one-based.
 
 ## Write operation schema
 
@@ -157,6 +161,16 @@ the command exits nonzero and writes nothing.
     "value": "42"
   },
   {
+    "type": "field",
+    "field": 12,
+    "checked": true
+  },
+  {
+    "type": "field",
+    "field": 13,
+    "value": "Example Ltd"
+  },
+  {
     "type": "checkbox",
     "id": "Approved",
     "checked": true
@@ -178,6 +192,31 @@ the command exits nonzero and writes nothing.
 Replacement text inherits formatting from the first matched run. Replacements
 cover ordinary body and table-cell runs, not headers, footers, hyperlinks, or
 text inside tracked revisions.
+
+## Form fields
+
+Most real forms do not name their fields, so `fields` numbers them in document
+order and prints the form around them:
+
+```text
+File: form.docx | Form fields: 4 | Protected: forms
+Is the company insured?
+[1 ☐] Yes | [2 ☐] No
+Insurer: | [3 text (Name of the insurer): ]
+Annexes [4 ☒ locked] Price sheet
+```
+
+`{"type": "field", "field": 1, "checked": true}` ticks a box and
+`{"type": "field", "field": 3, "value": "..."}` fills any other field. The
+command knows content controls (checkbox, text, date, drop-down, combo box),
+the legacy fields of protected forms, and boxes printed as `☐`. It refuses a
+field the author locked, a choice the field does not offer, and a text above
+its maximum length. Numbers stay the same when fields are filled; other edits
+can remove fields and shift them, so read the numbers again afterwards.
+
+`checkbox` and `content_control` address a field by its title, tag, or legacy
+name, and only when no other field has the same one. Fields in headers,
+footers, and boxes drawn with a symbol font outside a control are not listed.
 
 ## Tracked changes
 

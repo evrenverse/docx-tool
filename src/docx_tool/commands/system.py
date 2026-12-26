@@ -28,7 +28,7 @@ def _capability_payload() -> dict:
         "tool": "docx-tool",
         "tool_version": __version__,
         "contract_version": CONTRACT_VERSION,
-        "addressing": "one-based paragraphs, tables, rows, and columns",
+        "addressing": "one-based paragraphs, tables, rows, columns, and form fields",
         "runtime_network_access": False,
         "atomic_writes": True,
         "structured_stdout": True,
@@ -37,6 +37,7 @@ def _capability_payload() -> dict:
             {"name": "info", "mutates": False, "json": True},
             {"name": "find", "mutates": False, "json": True},
             {"name": "read", "mutates": False, "json": True},
+            {"name": "fields", "mutates": False, "json": True},
             {"name": "write", "mutates": True, "json": True},
             {"name": "batch", "mutates": True, "json": True},
             {"name": "comment", "mutates": True, "json": True},
@@ -78,7 +79,7 @@ def capabilities(
         _emit(payload)
         return
     typer.echo(f"docx-tool {__version__} (agent contract v{CONTRACT_VERSION})")
-    typer.echo("Addressing: one-based paragraphs, tables, rows, and columns")
+    typer.echo("Addressing: one-based paragraphs, tables, rows, columns, and form fields")
     typer.echo("Writes: validated, reopened, and atomically published")
     typer.echo("Runtime network access: none")
     typer.echo("Optional dependency: LibreOffice (convert and export-pdf)")

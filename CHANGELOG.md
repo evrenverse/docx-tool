@@ -5,6 +5,17 @@ Versioning and keeps an [Unreleased] section.
 
 ## [Unreleased]
 
+- Add `fields`, which prints a form with a number for each field, and the
+  `field` operation of `write`, which ticks or fills a field by that number.
+  Real forms seldom name their fields, so `checkbox` and `content_control`
+  could not reach them. Legacy fields of protected forms, dates, choices, and
+  boxes printed as `☐` are supported.
+- `checkbox` and `content_control` refuse a name that several fields share.
+  They changed the first one and reported success.
+- A filled placeholder becomes ordinary text. Word still greyed it out.
+- A ticked box shows the character and font its author chose.
+- `info`, `read`, and `find` list every field with its number and its line;
+  `info` also reports the document protection.
 - `read --table` prints the table only. It printed every body paragraph as well.
 - Renew all locked packages. Pillow 12.3.0 had known vulnerabilities that
   13.0.0 fixes.

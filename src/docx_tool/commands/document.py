@@ -7,66 +7,25 @@ from typing import Any
 
 from docx.oxml.ns import qn
 
-
-def _control_name(properties) -> str:
-    alias = properties.find(qn("w:alias"))
-    tag = properties.find(qn("w:tag"))
-    if alias is not None:
-        return alias.get(qn("w:val"), "")
-    if tag is not None:
-        return tag.get(qn("w:val"), "")
-    return ""
+from docx_tool.commands.forms import FormField
 
 
-def extract_checkboxes(document) -> list[dict]:
-    """Return structured checkbox content-control values."""
-    result = []
-    for sdt in document.element.iter(qn("w:sdt")):
-        properties = sdt.find(qn("w:sdtPr"))
-        if properties is None:
-            continue
-        checkbox = properties.find(qn("w14:checkbox"))
-        if checkbox is None:
-            continue
-        checked_element = checkbox.find(qn("w14:checked"))
-        checked = checked_element is not None and checked_element.get(
-            qn("w14:val"), "0"
-        ).lower() in {"1", "true", "on"}
-        content = sdt.find(qn("w:sdtContent"))
-        text = (
-            "".join(node.text or "" for node in content.iter(qn("w:t")))
-            if content is not None
-            else ""
-        )
-        result.append(
-            {
-                "id": _control_name(properties),
-                "text": text,
-                "checked": checked,
-            }
-        )
-    return result
+def extract_checkboxes(fields: list[FormField]) -> list[dict]:
+    """Return the checkboxes with the line of the document each stands in."""
+    return [
+        {"field": f.number, "id": f.name, "text": f.line, "checked": f.checked}
+        for f in fields
+        if f.kind == "checkbox"
+    ]
 
 
-def extract_content_controls(document) -> list[dict]:
-    """Return named, non-checkbox content controls."""
-    result = []
-    for sdt in document.element.iter(qn("w:sdt")):
-        properties = sdt.find(qn("w:sdtPr"))
-        if properties is None or properties.find(qn("w14:checkbox")) is not None:
-            continue
-        name = _control_name(properties)
-        if not name:
-            continue
-        control_type = "date" if properties.find(qn("w:date")) is not None else "text"
-        content = sdt.find(qn("w:sdtContent"))
-        text = (
-            "".join(node.text or "" for node in content.iter(qn("w:t")))
-            if content is not None
-            else ""
-        )
-        result.append({"id": name, "type": control_type, "value": text})
-    return result
+def extract_content_controls(fields: list[FormField]) -> list[dict]:
+    """Return the fields that take a value with the line of the document each stands in."""
+    return [
+        {"field": f.number, "id": f.name, "type": f.kind, "value": f.value, "text": f.line}
+        for f in fields
+        if f.kind != "checkbox"
+    ]
 
 
 def extract_revisions(document) -> list[dict]:
