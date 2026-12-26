@@ -48,7 +48,8 @@ docx-tool accept-changes reviewed.docx --output accepted.docx --json
 ```json
 [
   {"type": "field", "field": 12, "checked": true},
-  {"type": "field", "field": 13, "value": "Example Ltd"}
+  {"type": "field", "field": 13, "value": "Example Ltd"},
+  {"type": "image", "field": 14, "image": "signature.png", "width_inches": 2}
 ]
 ```
 

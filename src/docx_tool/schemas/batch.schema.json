@@ -81,6 +81,17 @@
       },
       {
         "type": "object",
+        "required": ["type", "field", "image"],
+        "properties": {
+          "type": {"const": "image"},
+          "field": {"type": "integer", "minimum": 1},
+          "image": {"type": "string", "minLength": 1},
+          "width_inches": {"type": "number", "exclusiveMinimum": 0}
+        },
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
         "required": ["type", "search", "image"],
         "properties": {
           "type": {"const": "image"},

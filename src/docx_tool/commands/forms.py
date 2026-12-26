@@ -9,10 +9,13 @@ from collections.abc import Iterator
 from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
+from docx.shared import Inches
+from docx.text.run import Run
 
 _W15 = "{http://schemas.microsoft.com/office/word/2012/wordml}"
 _FALLBACK = "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback"
@@ -56,7 +59,12 @@ def _on(element, tag: str) -> bool:
 
 
 def _text(element) -> str:
-    return "".join(node.text or "" for node in element.iter(qn("w:t")))
+    """The text of the element, a line break or tab as a space."""
+    return "".join(
+        (node.text or "") if node.tag == qn("w:t") else " "
+        for run in element.iter(qn("w:r"))
+        for node in run.iterchildren(qn("w:t"), qn("w:br"), qn("w:tab"))
+    )
 
 
 def _sdt_field(sdt) -> FormField | None:
@@ -395,7 +403,8 @@ def set_checked(entry: FormField, checked: bool, document) -> None:
         _draw_box(element, checked)
 
 
-def _fill_control(entry: FormField, value: str) -> None:
+def _fill_control(entry: FormField, value: str):
+    """Write the value and return its run."""
     properties = entry.element.find(qn("w:sdtPr"))
     content = entry.element.find(qn("w:sdtContent"))
     plain = properties.find(qn("w:text"))
@@ -431,9 +440,11 @@ def _fill_control(entry: FormField, value: str) -> None:
             except ValueError:
                 continue
             date.set(qn("w:fullDate"), f"{day:%Y-%m-%d}T00:00:00Z")
+    return run
 
 
-def _fill_legacy(entry: FormField, value: str) -> None:
+def _fill_legacy(entry: FormField, value: str):
+    """Write the value and return its run; a choice shows its entry without one."""
     if entry.kind == "choice":
         choice = entry.element.find(qn("w:ffData")).find(qn("w:ddList"))
         result = choice.find(qn("w:result"))
@@ -441,7 +452,7 @@ def _fill_legacy(entry: FormField, value: str) -> None:
             result = OxmlElement("w:result")
             choice.insert(0, result)
         result.set(qn("w:val"), str(entry.options.index(value)))
-        return
+        return None
     if entry.separator is None:
         raise ValueError(f"field {entry.number} has no place that shows a value")
     if entry.results:
@@ -455,10 +466,18 @@ def _fill_legacy(entry: FormField, value: str) -> None:
         entry.separator.addnext(run)
     run.text = value
     entry.results = [run]
+    return run
 
 
-def set_value(entry: FormField, value: str, document) -> None:
-    """Fill a text, date, or choice field."""
+def set_picture(entry: FormField, image: Path, width: float, document) -> None:
+    """Show a picture, such as a signature, as the content of a text field."""
+    if entry.kind != "text":
+        raise ValueError(f"field {entry.number} is a {entry.kind} field; a picture needs text")
+    Run(set_value(entry, "", document), document._body).add_picture(str(image), width=Inches(width))
+
+
+def set_value(entry: FormField, value: str, document):
+    """Fill a text, date, or choice field and return the run that shows it."""
     _require_open(entry, document)
     if entry.kind == "checkbox":
         raise ValueError(f"field {entry.number} is a checkbox; give checked")
@@ -466,10 +485,8 @@ def set_value(entry: FormField, value: str, document) -> None:
         raise ValueError(f"field {entry.number} takes one of: {', '.join(entry.options)}")
     if entry.max_length is not None and len(value) > entry.max_length:
         raise ValueError(f"field {entry.number} takes at most {entry.max_length} characters")
-    if entry.element.tag == qn("w:sdt"):
-        _fill_control(entry, value)
-    else:
-        _fill_legacy(entry, value)
+    fill = _fill_control if entry.element.tag == qn("w:sdt") else _fill_legacy
+    return fill(entry, value)
 
 
 def protection(document) -> str | None:

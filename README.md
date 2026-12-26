@@ -206,13 +206,17 @@ Insurer: | [3 text (Name of the insurer): ]
 Annexes [4 ☒ locked] Price sheet
 ```
 
-`{"type": "field", "field": 1, "checked": true}` ticks a box and
-`{"type": "field", "field": 3, "value": "..."}` fills any other field. The
-command knows content controls (checkbox, text, date, drop-down, combo box),
-the legacy fields of protected forms, and boxes printed as `☐`. It refuses a
-field the author locked, a choice the field does not offer, and a text above
-its maximum length. Numbers stay the same when fields are filled; other edits
-can remove fields and shift them, so read the numbers again afterwards.
+- `{"type": "field", "field": 1, "checked": true}` ticks or clears a box.
+- `{"type": "field", "field": 3, "value": "Example Ltd"}` fills any other field.
+- `{"type": "image", "field": 3, "image": "signature.png"}` shows a picture in a
+  text field.
+
+The command knows content controls (checkbox, text, date, drop-down, combo
+box), the legacy fields of protected forms, and boxes printed as `☐`. It
+refuses a field the author locked, a choice the field does not offer, and a
+text above its maximum length. Numbers stay the same when fields are filled;
+other edits can remove fields and shift them, so read the numbers again
+afterwards.
 
 `checkbox` and `content_control` address a field by its title, tag, or legacy
 name, and only when no other field has the same one. Fields in headers,

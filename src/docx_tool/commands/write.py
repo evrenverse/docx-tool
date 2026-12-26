@@ -24,6 +24,7 @@ from docx_tool.commands.forms import (
     form_fields,
     named_field,
     set_checked,
+    set_picture,
     set_value,
 )
 
@@ -198,7 +199,10 @@ def _apply_operation(document, operation: dict, fields: list[FormField]) -> dict
         search = operation.get("search")
         image_value = operation.get("image")
         width = operation.get("width_inches", 2.0)
-        if not isinstance(search, str) or not search:
+        number = operation.get("field")
+        if (search is None) is (number is None):
+            raise ValueError("image takes either search or field")
+        if number is None and (not isinstance(search, str) or not search):
             raise ValueError("image.search must be a non-empty string")
         if not isinstance(image_value, str):
             raise ValueError("image.image must be a path string")
@@ -207,9 +211,14 @@ def _apply_operation(document, operation: dict, fields: list[FormField]) -> dict
             raise ValueError(f"image file not found: {image}")
         if isinstance(width, bool) or not isinstance(width, int | float) or width <= 0:
             raise ValueError("image.width_inches must be a positive number")
-        if not _insert_image(document, search, image, float(width)):
+        done = {"type": "image", "image": str(image), "width_inches": width}
+        if number is not None:
+            entry = find_field(fields, _positive_index(number, "image.field"))
+            set_picture(entry, image, float(width), document)
+            return {**done, "field": number, "text": entry.line}
+        if not _insert_image(document, str(search), image, float(width)):
             raise ValueError("image marker not found inside one editable run")
-        return {"type": "image", "search": search, "image": str(image), "width_inches": width}
+        return {**done, "search": search}
 
     raise ValueError(f"unknown operation type: {operation_type}")
 

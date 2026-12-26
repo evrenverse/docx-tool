@@ -9,7 +9,7 @@ Versioning and keeps an [Unreleased] section.
   `field` operation of `write`, which ticks or fills a field by that number.
   Real forms seldom name their fields, so `checkbox` and `content_control`
   could not reach them. Legacy fields of protected forms, dates, choices, and
-  boxes printed as `☐` are supported.
+  boxes printed as `☐` are supported. `image` takes a field number as well.
 - `checkbox` and `content_control` refuse a name that several fields share.
   They changed the first one and reported success.
 - A filled placeholder becomes ordinary text. Word still greyed it out.

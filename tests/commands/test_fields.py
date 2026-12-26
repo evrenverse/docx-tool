@@ -79,7 +79,7 @@ def test_every_open_field_takes_its_value(form_docx):
     }
     after = {entry.number: entry for entry in form_fields(Document(form_docx))}
     assert {number: after[number].checked for number in boxes} == boxes
-    assert {n: after[n].value for n in values} == {**values, 4: "MusterAG"}
+    assert {n: after[n].value for n in values} == {**values, 4: "Muster AG"}
     assert not after[3].checked
 
 
@@ -153,6 +153,7 @@ def test_a_bound_control_keeps_the_new_value(form_docx):
         ({"field": 1, "checked": True, "value": "x"}, "either checked or value"),
         ({"field": 1, "checked": 1}, "must be a boolean"),
         ({"field": 4, "value": 1}, "must be a string"),
+        ({"type": "image", "image": "x.png"}, "either search or field"),
         ({"type": "content_control", "id": "Text1", "value": "x"}, "use field 10, 11"),
         ({"type": "checkbox", "id": "Box", "checked": True}, "use field 8, 9"),
     ],
@@ -173,6 +174,15 @@ def test_a_field_an_earlier_operation_removed_is_refused(form_docx):
     )
     assert code == 1
     assert "an earlier operation removed field 1" in data["failed"][0]["reason"]
+
+
+@pytest.mark.parametrize("number", [4, 10])
+def test_a_picture_fills_a_text_field(form_docx, image_png, number):
+    operation = {"type": "image", "field": number, "image": str(image_png), "width_inches": 1}
+    code, data = fill(form_docx, operation)
+    assert code == 0, data
+    assert len(Document(form_docx).element.body.xpath(".//w:sdt//pic:pic")) == (number == 4)
+    assert len(Document(form_docx).element.body.xpath(".//pic:pic")) == 1
 
 
 def test_find_and_info_give_the_number_of_a_field(form_docx):
