@@ -13,6 +13,7 @@ from docx_tool.commands.document import (
     extract_content_controls,
     extract_revisions,
 )
+from docx_tool.commands.forms import form_fields
 
 LARGE_READ_THRESHOLD = 500
 
@@ -146,11 +147,12 @@ def read(
             if row > len(current.rows) or column > len(current.columns):
                 missing.append(f"T{table}:R{row}:C{column}")
 
+    fields = form_fields(document)
     data = {
         "paragraphs": paragraph_data,
         "tables": table_data,
-        "checkboxes": extract_checkboxes(document),
-        "content_controls": extract_content_controls(document),
+        "checkboxes": extract_checkboxes(fields),
+        "content_controls": extract_content_controls(fields),
         "comments": comments_data(document),
         "revisions": extract_revisions(document),
         "missing": missing,

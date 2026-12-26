@@ -6,7 +6,7 @@ from docx import Document
 from typer.testing import CliRunner
 
 from docx_tool.cli import app
-from docx_tool.commands.document import extract_checkboxes, extract_content_controls
+from docx_tool.commands.forms import form_fields
 
 runner = CliRunner()
 
@@ -84,9 +84,9 @@ def test_checkbox_and_content_control(controls_docx, tmp_path):
         ],
     )
     assert result.exit_code == 0
-    document = Document(output)
-    assert extract_checkboxes(document)[0]["checked"] is True
-    assert extract_content_controls(document)[0]["value"] == "Public Project"
+    box, control = form_fields(Document(output))
+    assert (box.checked, box.line) == (True, "[1 ☒]")
+    assert control.value == "Public Project"
 
 
 def test_image_marker(sample_docx, image_png, tmp_path):

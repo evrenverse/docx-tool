@@ -7,8 +7,6 @@ import sys
 from pathlib import Path
 
 import typer
-from docx.oxml import OxmlElement
-from docx.oxml.ns import qn
 from docx.shared import Inches
 
 from docx_tool.commands.common import (
@@ -19,7 +17,16 @@ from docx_tool.commands.common import (
     reject_digitally_signed,
     save_document,
 )
-from docx_tool.commands.document import _control_name, iter_editable_paragraphs
+from docx_tool.commands.document import iter_editable_paragraphs
+from docx_tool.commands.forms import (
+    FormField,
+    find_field,
+    form_fields,
+    named_field,
+    set_checked,
+    set_picture,
+    set_value,
+)
 
 
 def _replace_once(paragraph, search: str, replacement: str, start_at: int) -> int | None:
@@ -86,51 +93,6 @@ def _set_paragraph_text(paragraph, value: str) -> None:
         paragraph.add_run(value)
 
 
-def _set_checkbox(document, identifier: str, checked: bool) -> bool:
-    for sdt in document.element.iter(qn("w:sdt")):
-        properties = sdt.find(qn("w:sdtPr"))
-        if properties is None or _control_name(properties) != identifier:
-            continue
-        checkbox = properties.find(qn("w14:checkbox"))
-        if checkbox is None:
-            continue
-        state = checkbox.find(qn("w14:checked"))
-        if state is None:
-            state = OxmlElement("w14:checked")
-            checkbox.append(state)
-        state.set(qn("w14:val"), "1" if checked else "0")
-        content = sdt.find(qn("w:sdtContent"))
-        if content is not None:
-            for text in content.iter(qn("w:t")):
-                value = text.text or ""
-                if checked:
-                    text.text = value.replace("☐", "☒").replace("☑", "☒")
-                else:
-                    text.text = value.replace("☒", "☐").replace("☑", "☐")
-        return True
-    return False
-
-
-def _set_content_control(document, identifier: str, value: str) -> bool:
-    for sdt in document.element.iter(qn("w:sdt")):
-        properties = sdt.find(qn("w:sdtPr"))
-        if properties is None or _control_name(properties) != identifier:
-            continue
-        if properties.find(qn("w14:checkbox")) is not None:
-            continue
-        content = sdt.find(qn("w:sdtContent"))
-        if content is None:
-            return False
-        text_nodes = list(content.iter(qn("w:t")))
-        if not text_nodes:
-            return False
-        text_nodes[0].text = value
-        for node in text_nodes[1:]:
-            node.text = ""
-        return True
-    return False
-
-
 def _insert_image(document, search: str, image: Path, width_inches: float) -> bool:
     for _, paragraph in iter_editable_paragraphs(document):
         for run in paragraph.runs:
@@ -150,7 +112,7 @@ def _positive_index(value: object, name: str) -> int:
     return value
 
 
-def _apply_operation(document, operation: dict) -> dict:
+def _apply_operation(document, operation: dict, fields: list[FormField]) -> dict:
     operation_type = operation.get("type")
     if operation_type == "replace":
         search = operation.get("search")
@@ -198,6 +160,21 @@ def _apply_operation(document, operation: dict) -> dict:
             "value": value,
         }
 
+    if operation_type == "field":
+        entry = find_field(fields, _positive_index(operation.get("field"), "field.field"))
+        checked, value = operation.get("checked"), operation.get("value")
+        if (checked is None) is (value is None):
+            raise ValueError("field takes either checked or value")
+        if checked is not None:
+            if not isinstance(checked, bool):
+                raise ValueError("field.checked must be a boolean")
+            set_checked(entry, checked, document)
+            return {"type": "field", "field": entry.number, "checked": checked, "text": entry.line}
+        if not isinstance(value, str):
+            raise ValueError("field.value must be a string")
+        set_value(entry, value, document)
+        return {"type": "field", "field": entry.number, "value": value, "text": entry.line}
+
     if operation_type == "checkbox":
         identifier = operation.get("id")
         checked = operation.get("checked")
@@ -205,8 +182,7 @@ def _apply_operation(document, operation: dict) -> dict:
             raise ValueError("checkbox.id must be a non-empty string")
         if not isinstance(checked, bool):
             raise ValueError("checkbox.checked must be a boolean")
-        if not _set_checkbox(document, identifier, checked):
-            raise ValueError("checkbox id not found")
+        set_checked(named_field(fields, identifier, checkbox=True), checked, document)
         return {"type": "checkbox", "id": identifier, "checked": checked}
 
     if operation_type == "content_control":
@@ -216,15 +192,17 @@ def _apply_operation(document, operation: dict) -> dict:
             raise ValueError("content_control.id must be a non-empty string")
         if not isinstance(value, str):
             raise ValueError("content_control.value must be a string")
-        if not _set_content_control(document, identifier, value):
-            raise ValueError("content control id not found or has no text")
+        set_value(named_field(fields, identifier, checkbox=False), value, document)
         return {"type": "content_control", "id": identifier, "value": value}
 
     if operation_type == "image":
         search = operation.get("search")
         image_value = operation.get("image")
         width = operation.get("width_inches", 2.0)
-        if not isinstance(search, str) or not search:
+        number = operation.get("field")
+        if (search is None) is (number is None):
+            raise ValueError("image takes either search or field")
+        if number is None and (not isinstance(search, str) or not search):
             raise ValueError("image.search must be a non-empty string")
         if not isinstance(image_value, str):
             raise ValueError("image.image must be a path string")
@@ -233,9 +211,14 @@ def _apply_operation(document, operation: dict) -> dict:
             raise ValueError(f"image file not found: {image}")
         if isinstance(width, bool) or not isinstance(width, int | float) or width <= 0:
             raise ValueError("image.width_inches must be a positive number")
-        if not _insert_image(document, search, image, float(width)):
+        done = {"type": "image", "image": str(image), "width_inches": width}
+        if number is not None:
+            entry = find_field(fields, _positive_index(number, "image.field"))
+            set_picture(entry, image, float(width), document)
+            return {**done, "field": number, "text": entry.line}
+        if not _insert_image(document, str(search), image, float(width)):
             raise ValueError("image marker not found inside one editable run")
-        return {"type": "image", "search": search, "image": str(image), "width_inches": width}
+        return {**done, "search": search}
 
     raise ValueError(f"unknown operation type: {operation_type}")
 
@@ -271,6 +254,7 @@ def write(
         typer.echo(f"Error: batch exceeds {MAX_BATCH_ITEMS} operations", err=True)
         raise typer.Exit(code=2)
 
+    fields = form_fields(document)
     applied = []
     failures = []
     for index, operation in enumerate(operations):
@@ -278,7 +262,7 @@ def write(
             failures.append({"index": index, "reason": "operation must be an object"})
             continue
         try:
-            applied.append(_apply_operation(document, operation))
+            applied.append(_apply_operation(document, operation, fields))
         except (TypeError, ValueError) as exc:
             failures.append(
                 {

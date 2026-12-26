@@ -12,6 +12,7 @@ from docx_tool.commands.document import (
     extract_content_controls,
     extract_revisions,
 )
+from docx_tool.commands.forms import form_fields, protection
 
 
 def info(
@@ -31,8 +32,10 @@ def info(
     images = sum(
         1 for relationship in document.part.rels.values() if "image" in relationship.reltype
     )
-    checkboxes = extract_checkboxes(document)
-    controls = extract_content_controls(document)
+    fields = form_fields(document)
+    checkboxes = extract_checkboxes(fields)
+    controls = extract_content_controls(fields)
+    protected = protection(document)
     comments = comments_data(document)
     revisions = extract_revisions(document)
     data = {
@@ -41,6 +44,7 @@ def info(
         "tables": tables,
         "images": images,
         "sections": len(document.sections),
+        "protection": protected,
         "checkboxes": checkboxes,
         "content_controls": controls,
         "comments": len(comments),
@@ -54,7 +58,8 @@ def info(
     typer.echo(
         f"File: {file.name} | Paragraphs: {data['paragraphs']} | "
         f"Tables: {len(tables)} | Images: {images} | "
-        f"Comments: {len(comments)} | Tracked changes: {len(revisions)}"
+        f"Comments: {len(comments)} | Tracked changes: {len(revisions)} | "
+        f"Form fields: {len(fields)}" + (f" | Protected: {protected}" if protected else "")
     )
     for table in tables:
         typer.echo(f"  Table {table['index']}: {table['rows']} rows x {table['columns']} columns")

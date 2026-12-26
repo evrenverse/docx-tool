@@ -1,6 +1,6 @@
 ---
 name: docx-tool
-description: Inspect, search, read, edit, comment, accept supported tracked changes in, convert, and export Microsoft Word DOCX documents with the docx-tool CLI. Use when an agent must work with DOCX paragraphs, tables, cells, content controls, checkboxes, comments, images, or revisions while keeping reads bounded, using one-based addresses, applying edits transactionally, and verifying the output.
+description: Inspect, search, read, edit, comment, accept supported tracked changes in, convert, and export Microsoft Word DOCX documents with the docx-tool CLI. Use when an agent must work with DOCX paragraphs, tables, cells, form fields, checkboxes, comments, images, or revisions while keeping reads bounded, using one-based addresses, applying edits transactionally, and verifying the output.
 ---
 
 # DOCX Tool
@@ -23,6 +23,14 @@ Use `docx-tool` instead of writing a one-off Word-processing script.
 2. Use `find`, `read --paragraphs`, or `read --table --cells`.
 3. Remember that all DOCX addresses are one-based.
 4. Avoid an unscoped full read when bounded content is enough.
+
+## Fill a form
+
+1. Run `docx-tool fields <file>`; it prints each field with its number inside
+   the line it belongs to. If it lists fields, fill those and nothing else:
+   in a document protected for forms, other edits touch the author's text.
+2. Fill all of them in one `write` with `{"type": "field", ...}` operations.
+3. Run `fields` again and compare every line with the intended answer.
 
 ## Edit and verify
 

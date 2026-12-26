@@ -25,6 +25,7 @@ from docx_tool.commands.batch import batch as batch_cmd  # noqa: E402
 from docx_tool.commands.comment import comment as comment_cmd  # noqa: E402
 from docx_tool.commands.convert import convert as convert_cmd  # noqa: E402
 from docx_tool.commands.export_pdf import export_pdf as export_pdf_cmd  # noqa: E402
+from docx_tool.commands.fields import fields as fields_cmd  # noqa: E402
 from docx_tool.commands.find import find as find_cmd  # noqa: E402
 from docx_tool.commands.info import info as info_cmd  # noqa: E402
 from docx_tool.commands.read import read as read_cmd  # noqa: E402
@@ -39,6 +40,7 @@ app.command(name="read", help="Read body paragraphs, tables, fields, and revisio
 app.command(name="find", help="Find text in body paragraphs, tables, fields, and comments.")(
     find_cmd
 )
+app.command(name="fields", help="List form fields with the line each stands in.")(fields_cmd)
 app.command(name="write", help="Apply a validated, all-or-nothing JSON edit batch.")(write_cmd)
 app.command(name="batch", help="Alias for write.")(batch_cmd)
 app.command(name="comment", help="Add a comment to a body paragraph.")(comment_cmd)

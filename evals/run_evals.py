@@ -32,6 +32,7 @@ def create_fixture(path: Path) -> None:
     document.add_heading("Status report", level=1)
     document.add_paragraph("Owner: Example Team")
     document.add_paragraph("Total: 1000")
+    document.add_paragraph("☐ Approved")
     document.save(path)
 
 
@@ -67,6 +68,12 @@ def main() -> None:
             "--json",
         )
         final = json.loads(run(binary, "read", str(output), "--paragraphs", "2", "--json"))
+        changes.write_text(
+            json.dumps([{"type": "field", "field": 1, "checked": True}]), encoding="utf-8"
+        )
+        run(binary, "write", str(output), str(changes), "--json")
+        if "[1 ☒] Approved" not in run(binary, "fields", str(output)):
+            raise RuntimeError("the ticked form field did not read back")
         if final["paragraphs"][0]["text"] != "Owner: Agent Team":
             raise RuntimeError(f"unexpected final paragraph: {final['paragraphs']}")
 
@@ -77,7 +84,7 @@ def main() -> None:
                 "tool": "docx-tool",
                 "eval": "locate-edit-verify",
                 "passed": True,
-                "commands": 5,
+                "commands": 7,
                 "duration_ms": round((time.monotonic() - started) * 1000),
             },
             indent=2,

@@ -32,7 +32,8 @@ with a new throwaway profile and no generated macros.
 
 - One independent tool for DOCX workflows.
 - Machine-readable capability discovery before document access.
-- One-based addresses across paragraphs, tables, rows, and columns.
+- One-based addresses across paragraphs, tables, rows, columns, and form
+  fields.
 - Bounded inputs, transactional edits, and atomic publication.
 - No organization-specific services, paths, vendored schema sets, or
   sibling-tool dependencies.
