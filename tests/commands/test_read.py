@@ -30,6 +30,14 @@ def test_read_table_cells(sample_docx):
     assert rows[1]["cells"] == [{"column": 2, "text": "10"}]
 
 
+def test_a_table_read_leaves_the_paragraphs_out(sample_docx):
+    result = runner.invoke(app, ["read", str(sample_docx), "--table", "1", "--json"])
+    assert result.exit_code == 0
+    data = json.loads(result.output)
+    assert data["tables"][0]["rows"]
+    assert data["paragraphs"] == []
+
+
 def test_read_cells_requires_table(sample_docx):
     result = runner.invoke(app, ["read", str(sample_docx), "--cells", "1:1"])
     assert result.exit_code == 2

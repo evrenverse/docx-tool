@@ -82,11 +82,12 @@ def read(
         typer.echo("Error: --cells requires --table", err=True)
         raise typer.Exit(code=2)
 
-    paragraph_indices = (
-        _parse_indices(paragraphs, "--paragraphs")
-        if paragraphs is not None
-        else list(range(1, len(document.paragraphs) + 1))
-    )
+    if paragraphs is not None:
+        paragraph_indices = _parse_indices(paragraphs, "--paragraphs")
+    elif table is not None:
+        paragraph_indices = []
+    else:
+        paragraph_indices = list(range(1, len(document.paragraphs) + 1))
     if table is not None and not 1 <= table <= len(document.tables):
         typer.echo(f"Error: table {table} out of range (1-{len(document.tables)})", err=True)
         raise typer.Exit(code=1)
