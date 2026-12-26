@@ -5,6 +5,7 @@ Versioning and keeps an [Unreleased] section.
 
 ## [Unreleased]
 
+- `read --table` prints the table only. It printed every body paragraph as well.
 - Renew all locked packages. Pillow 12.3.0 had known vulnerabilities that
   13.0.0 fixes.
 
