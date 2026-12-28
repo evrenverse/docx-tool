@@ -3,6 +3,9 @@ import os
 
 import pytest
 from docx import Document
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
 from typer.testing import CliRunner
 
 from docx_tool.cli import app
@@ -71,6 +74,48 @@ def test_paragraph_and_table_cell(sample_docx, tmp_path):
     document = Document(output)
     assert document.paragraphs[1].text == "Owner: New Team"
     assert document.tables[0].cell(1, 1).text == "42"
+
+
+def test_table_cell_keeps_the_format_of_the_cell(sample_docx, image_png, tmp_path):
+    document = Document(sample_docx)
+    cell = document.tables[0].cell(1, 1)
+    paragraph = cell.paragraphs[0]
+    paragraph.style = "Heading 2"
+    paragraph.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    paragraph.runs[0].bold = True
+    paragraph.add_run(" plain")
+    cell.add_paragraph().add_run().add_picture(str(image_png))
+    document.save(sample_docx)
+
+    output = tmp_path / "result.docx"
+    edit = {"type": "table_cell", "table": 1, "row": 2, "column": 2, "value": "42"}
+    result = invoke_write(sample_docx, output, [edit])
+    assert result.exit_code == 0, result.output
+    (paragraph,) = Document(output).tables[0].cell(1, 1).paragraphs
+    (run,) = paragraph.runs
+    assert (run.text, run.bold) == ("42", True)
+    assert paragraph.style.name == "Heading 2"
+    assert paragraph.alignment == WD_ALIGN_PARAGRAPH.RIGHT
+
+
+def test_table_cell_fills_an_empty_cell_as_word_would(sample_docx, tmp_path):
+    document = Document(sample_docx)
+    cell = document.tables[0].cell(1, 1)
+    cell.text = ""
+    paragraph = cell.paragraphs[0]._p
+    paragraph.remove(paragraph.r_lst[0])
+    mark = OxmlElement("w:rPr")
+    mark.append(OxmlElement("w:ins"))
+    mark.append(OxmlElement("w:b"))
+    paragraph.get_or_add_pPr().append(mark)
+    document.save(sample_docx)
+
+    output = tmp_path / "result.docx"
+    edit = {"type": "table_cell", "table": 1, "row": 2, "column": 2, "value": "42"}
+    assert invoke_write(sample_docx, output, [edit]).exit_code == 0
+    (run,) = Document(output).tables[0].cell(1, 1).paragraphs[0].runs
+    assert (run.text, run.bold) == ("42", True)
+    assert [child.tag for child in run._r.rPr] == [qn("w:b")]
 
 
 def test_checkbox_and_content_control(controls_docx, tmp_path):
