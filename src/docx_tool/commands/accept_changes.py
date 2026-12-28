@@ -196,7 +196,9 @@ def _process_xml(data: bytes) -> tuple[bytes, int]:
 
 def accept_changes(
     file: Path = typer.Argument(..., help="DOCX containing tracked changes."),
-    output: Path | None = typer.Option(None, "--output", "-o", help="Output DOCX path."),
+    output: Path | None = typer.Option(
+        None, "--output", "-o", help="Output DOCX path. Default: replace the input file."
+    ),
     output_json: bool = typer.Option(False, "--json", help="Output a structured result."),
 ) -> None:
     """Accept text, move, formatting, row, and cell revisions transactionally."""
