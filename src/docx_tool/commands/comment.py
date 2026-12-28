@@ -20,7 +20,9 @@ def comment(
     text: str = typer.Option(..., "--text", help="Comment text."),
     author: str = typer.Option(..., "--author", help="Comment author."),
     initials: str | None = typer.Option(None, "--initials", help="Optional author initials."),
-    output: Path | None = typer.Option(None, "--output", "-o", help="Output DOCX path."),
+    output: Path | None = typer.Option(
+        None, "--output", "-o", help="Output DOCX path. Default: replace the input file."
+    ),
     output_json: bool = typer.Option(False, "--json", help="Output a structured result."),
 ) -> None:
     """Comment an entire body paragraph at run boundaries."""

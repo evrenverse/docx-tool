@@ -8,7 +8,9 @@ import typer
 def batch(
     file: Path = typer.Argument(..., help="Path to the DOCX file."),
     changes: str = typer.Argument(..., help="JSON file with operations, or '-' for stdin."),
-    output: Path | None = typer.Option(None, "--output", "-o", help="Output DOCX path."),
+    output: Path | None = typer.Option(
+        None, "--output", "-o", help="Output DOCX path. Default: replace the input file."
+    ),
     output_json: bool = typer.Option(False, "--json", help="Output a structured result."),
 ) -> None:
     """Apply the write command's all-or-nothing JSON batch."""
