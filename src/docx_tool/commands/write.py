@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import json
 import sys
+from copy import deepcopy
 from pathlib import Path
 
 import typer
+from docx.oxml.ns import qn
 from docx.shared import Inches
 
 from docx_tool.commands.common import (
@@ -93,6 +95,27 @@ def _set_paragraph_text(paragraph, value: str) -> None:
         paragraph.add_run(value)
 
 
+def _set_cell_text(cell, value: str) -> None:
+    """Replace everything in a cell by text that looks like its first paragraph and first run."""
+    before = next(iter(cell.paragraphs), None)
+    cell.text = value
+    if before is None:
+        return
+    paragraph = cell.paragraphs[0]._p
+    properties = before._p.pPr
+    if before.runs:
+        look = before.runs[0]._r.rPr
+    else:  # Word types into an empty paragraph with the format of its paragraph mark.
+        look = None if properties is None else properties.find(qn("w:rPr"))
+    if look is not None:
+        look = deepcopy(look)
+        for change in look.xpath("w:ins|w:del|w:moveFrom|w:moveTo|w:rPrChange"):
+            look.remove(change)
+        paragraph.r_lst[0].insert(0, look)
+    if properties is not None:
+        paragraph.insert(0, properties)
+
+
 def _insert_image(document, search: str, image: Path, width_inches: float) -> bool:
     for _, paragraph in iter_editable_paragraphs(document):
         for run in paragraph.runs:
@@ -151,7 +174,7 @@ def _apply_operation(document, operation: dict, fields: list[FormField]) -> dict
         current = document.tables[table - 1]
         if row > len(current.rows) or column > len(current.columns):
             raise ValueError("table row or column out of range")
-        current.cell(row - 1, column - 1).text = value
+        _set_cell_text(current.cell(row - 1, column - 1), value)
         return {
             "type": "table_cell",
             "table": table,
@@ -226,10 +249,19 @@ def _apply_operation(document, operation: dict, fields: list[FormField]) -> dict
 def write(
     file: Path = typer.Argument(..., help="Path to the DOCX file."),
     changes: str = typer.Argument(..., help="JSON file with operations, or '-' for stdin."),
-    output: Path | None = typer.Option(None, "--output", "-o", help="Output DOCX path."),
+    output: Path | None = typer.Option(
+        None, "--output", "-o", help="Output DOCX path. Default: replace the input file."
+    ),
     output_json: bool = typer.Option(False, "--json", help="Output a structured result."),
 ) -> None:
-    """Apply all operations or write nothing when any operation fails."""
+    """Apply a validated, all-or-nothing JSON edit batch.
+
+    Text keeps the format it replaces: that of the first matched run
+    (replace), or of the first run and its paragraph (paragraph, table_cell).
+    A paragraph edit removes images in it. A table_cell edit replaces
+    everything in the cell by one paragraph: further paragraphs, images,
+    nested tables and form fields in it are gone.
+    """
     document = load_document(file)
     reject_digitally_signed(file)
     if changes == "-":

@@ -41,7 +41,7 @@ app.command(name="find", help="Find text in body paragraphs, tables, fields, and
     find_cmd
 )
 app.command(name="fields", help="List form fields with the line each stands in.")(fields_cmd)
-app.command(name="write", help="Apply a validated, all-or-nothing JSON edit batch.")(write_cmd)
+app.command(name="write")(write_cmd)
 app.command(name="batch", help="Alias for write.")(batch_cmd)
 app.command(name="comment", help="Add a comment to a body paragraph.")(comment_cmd)
 app.command(name="accept-changes", help="Accept supported tracked changes without LibreOffice.")(
