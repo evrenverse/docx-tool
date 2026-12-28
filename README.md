@@ -21,7 +21,7 @@ under [`skills/docx-tool`](skills/docx-tool).
 
 This is not a thin wrapper branded for AI. The executable exposes a versioned,
 machine-readable contract; uses consistent one-based addresses; keeps reads
-bounded; separates JSON stdout from diagnostics; limits document expansion and
+bounded; separates JSON stdout from diagnostics; limits input file size and
 batch input; publishes mutations atomically; and ships a synthetic
 locate-edit-verify eval that drives the real CLI. An agent can discover
 capabilities without opening a user document:
@@ -191,7 +191,9 @@ the command exits nonzero and writes nothing.
 
 Replacement text inherits formatting from the first matched run. Replacements
 cover ordinary body and table-cell runs, not headers, footers, hyperlinks, or
-text inside tracked revisions.
+text inside tracked revisions. `table_cell` replaces everything in the cell,
+images and further paragraphs included, and keeps the style of its first
+paragraph and the format of its first run.
 
 ## Form fields
 

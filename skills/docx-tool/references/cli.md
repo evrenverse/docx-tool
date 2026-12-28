@@ -1,7 +1,9 @@
 # CLI reference
 
 Use `docx-tool <command> --help` as the authoritative option reference. All
-document addresses are one-based.
+document addresses are one-based; only `failed[].index` in the result of a
+rejected `write` counts operations from zero. `find` exits 1 when nothing
+matches.
 
 ## Agent discovery
 
@@ -39,6 +41,14 @@ docx-tool accept-changes reviewed.docx --output accepted.docx --json
 `write` takes a JSON array with operation types `replace`, `paragraph`,
 `table_cell`, `field`, `checkbox`, `content_control`, and `image`. Run
 `docx-tool schema batch` for the schema. Any failure prevents all output.
+
+`replace` keeps the format of the first matched run. `paragraph` keeps the
+paragraph style and the format of the first run, and removes images in the
+paragraph. `table_cell` replaces everything in the cell by one paragraph that
+keeps the style of the cell's first paragraph and the format of its first run:
+further paragraphs, images, nested tables, and form fields in the cell are gone.
+A read-back shows text only, neither format nor images. Prefer `replace` when the
+old text is known, and `field` for a form field.
 
 ## Fill a form
 
