@@ -5,6 +5,11 @@ Versioning and keeps an [Unreleased] section.
 
 ## [Unreleased]
 
+- `table_cell` keeps the style of the cell's first paragraph and the format of
+  its first run. The new text came out plain. Everything else in the cell is
+  still replaced; the help now says so.
+- The help of `write`, `batch`, `comment`, and `accept-changes` says that they
+  replace the input file without `--output`.
 - Add `fields`, which prints a form with a number for each field, and the
   `field` operation of `write`, which ticks or fills a field by that number.
   Real forms seldom name their fields, so `checkbox` and `content_control`

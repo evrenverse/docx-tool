@@ -16,7 +16,7 @@ computing base only for conversion and PDF export.
 
 | Threat | Control |
 | --- | --- |
-| ZIP bombs, duplicate members, hostile XML | Compressed/expanded-size, ratio, duplicate-name, and entity-resolution guards |
+| ZIP bombs, duplicate members, hostile XML | Input-size limit in every command; entity resolution off; expanded-size, ratio, and duplicate-name guards in `accept-changes` only |
 | Unsupported revision mutation | Guarded whitelist; abort while unsupported markup remains |
 | Invalidating a document signature | Signed packages are detected and refused |
 | Partial or corrupt output | Prevalidation, temporary output, reopen check, sync, atomic replace |
