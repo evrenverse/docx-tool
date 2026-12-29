@@ -1,5 +1,9 @@
 import json
 
+import pytest
+from docx import Document
+from docx.oxml.ns import nsdecls
+from docx.oxml.parser import parse_xml
 from typer.testing import CliRunner
 
 from docx_tool.cli import app
@@ -49,6 +53,41 @@ def test_read_reports_revisions(tracked_docx):
     revisions = json.loads(result.output)["revisions"]
     assert {item["type"] for item in revisions} == {"insertion", "deletion"}
     assert {item["text"] for item in revisions} == {"added", "removed"}
+
+
+@pytest.mark.parametrize(
+    ("xml", "expected"),
+    [
+        # As Word writes a move
+        ("<w:moveFrom {ns}><w:r><w:t>moved</w:t></w:r></w:moveFrom>", {"move_from": "moved"}),
+        # Some writers mark the moved text as deleted
+        (
+            "<w:moveFrom {ns}><w:r><w:delText>moved</w:delText></w:r></w:moveFrom>",
+            {"move_from": "moved"},
+        ),
+        # A move out of a deleted region
+        (
+            "<w:del {ns}><w:moveFrom><w:r><w:delText>moved</w:delText></w:r></w:moveFrom></w:del>",
+            {"deletion": "moved", "move_from": "moved"},
+        ),
+        # Text deleted at the source did not move; the deletion lists it
+        (
+            "<w:moveFrom {ns}><w:r><w:t>mo</w:t></w:r>"
+            "<w:del><w:r><w:delText>gone</w:delText></w:r></w:del>"
+            "<w:r><w:t>ved</w:t></w:r></w:moveFrom>",
+            {"deletion": "gone", "move_from": "moved"},
+        ),
+    ],
+)
+def test_read_reports_moved_text_once(tmp_path, xml, expected):
+    path = tmp_path / "moved.docx"
+    document = Document()
+    document.add_paragraph()._p.append(parse_xml(xml.replace("{ns}", nsdecls("w"))))
+    document.save(path)
+    result = runner.invoke(app, ["read", str(path), "--json"])
+    assert result.exit_code == 0
+    revisions = json.loads(result.output)["revisions"]
+    assert [(item["type"], item["text"]) for item in revisions] == list(expected.items())
 
 
 def test_read_missing_paragraph(sample_docx):
