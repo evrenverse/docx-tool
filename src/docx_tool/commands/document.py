@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import Any
 
-from docx.oxml.ns import qn
+from docx.oxml.ns import nsmap, qn
 
 from docx_tool.commands.forms import FormField
 
@@ -31,14 +31,17 @@ def extract_content_controls(fields: list[FormField]) -> list[dict]:
 def extract_revisions(document) -> list[dict]:
     """Return insertion, deletion, and move revision summaries."""
     revisions = []
-    for revision_type, element_name, text_name in (
-        ("insertion", "w:ins", "w:t"),
-        ("deletion", "w:del", "w:delText"),
-        ("move_from", "w:moveFrom", "w:delText"),
-        ("move_to", "w:moveTo", "w:t"),
+    # Moved text stands in w:t; w:delText is for a move inside a deletion, and some
+    # writers use it anyway. What was deleted within the moved text did not move.
+    moved = ".//w:t | .//w:delText[not(ancestor::w:del[ancestor::w:moveFrom])]"
+    for revision_type, element_name, text_path in (
+        ("insertion", "w:ins", ".//w:t"),
+        ("deletion", "w:del", ".//w:delText"),
+        ("move_from", "w:moveFrom", moved),
+        ("move_to", "w:moveTo", ".//w:t"),
     ):
         for element in document.element.iter(qn(element_name)):
-            text = "".join(node.text or "" for node in element.iter(qn(text_name)))
+            text = "".join(node.text or "" for node in element.xpath(text_path, namespaces=nsmap))
             revisions.append(
                 {
                     "type": revision_type,

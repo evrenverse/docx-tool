@@ -5,6 +5,8 @@ Versioning and keeps an [Unreleased] section.
 
 ## [Unreleased]
 
+- `read --json` gives the text of a tracked move at its source. The `move_from`
+  entry was empty for documents written by Word.
 - `table_cell` keeps the style of the cell's first paragraph and the format of
   its first run. The new text came out plain. Everything else in the cell is
   still replaced; the help now says so.
